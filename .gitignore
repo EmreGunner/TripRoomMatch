@@ -1,0 +1,5 @@
+node_modules/
+people.json
+register.json
+.env*
+.vercel

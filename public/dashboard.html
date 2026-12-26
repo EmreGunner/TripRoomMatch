@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Room dashboard</title>
+<link rel="icon" href="/icon-180.png"><meta name="theme-color" content="#0f2a1e">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#06170f;--ink:#f6fff7;--soft:#a9c4b5;--line:#ffffff24;--card:#ffffff14;--ok:#7be0a8;--bad:#ffb4a8}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.w{max-width:1000px;margin:auto;padding:0 18px}
+header{background:radial-gradient(circle at 85% 0,#16a34a80,transparent 55%),#0f2a1e;padding:24px 0 22px}
+.head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+h1{font-size:32px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.03em}.lg{height:44px;margin-right:4px}h2{font-size:22px;line-height:1.1;margin:30px 0 10px}
+button{font:600 16px Inter,system-ui,sans-serif;min-height:44px;padding:8px 16px;border:0;border-radius:99px;background:var(--card);color:var(--ink);cursor:pointer;transition:transform .12s}button:active{transform:scale(.96)}#pdf,#lb{background:linear-gradient(#d8ff5c,#b5ff00);color:#0b1d10}
+.w>*,.nums>div,.rooms>div{animation:up .45s both cubic-bezier(.2,.8,.2,1)}@keyframes up{from{opacity:0;transform:translateY(14px)}}.bar u{transition:width .5s}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+select option{color:#0b1d10;background:#fff}
+:focus-visible{outline:3px solid #b5ff00;outline-offset:2px}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:20px}
+.nums b{display:block;font-size:42px;line-height:1}.nums i{font-style:normal;font-size:20px}
+.bar{height:8px;border-radius:4px;background:#ffffff24;margin-top:8px;overflow:hidden}.bar u{display:block;height:100%;background:#b5ff00}
+#msg{margin:16px 0 0;padding:12px 14px;border-radius:12px;background:var(--card);font-weight:600}
+.rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.rooms div{background:#b5ff00;color:#0b1d10;border-radius:12px;padding:12px 14px;font-weight:600}
+.f{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.f button{background:var(--card);color:var(--ink)}.f [aria-pressed=true]{background:#b5ff00;color:#0b1d10}
+table{width:100%;border-collapse:collapse}th,td{text-align:start;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--soft);font-weight:600}
+.ok{color:var(--ok);font-weight:600}.bad{color:var(--bad);font-weight:600}.soft{color:var(--soft)}
+@media(max-width:640px){.nums{grid-template-columns:1fr 1fr}thead{display:none}tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}td{border:0;padding:2px 0 2px 6.5em;position:relative}td::before{content:attr(data-l);position:absolute;inset-inline-start:0;color:var(--soft)}td:first-child{padding-inline-start:0;font-weight:700;font-size:18px}td:first-child::before{content:""}}
+#login{max-width:420px;padding-top:30px}#login input,select{font:inherit;color:inherit;background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px}#login input{width:100%;margin:6px 0 12px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}a{color:inherit}td button{background:none;color:inherit;text-decoration:underline;padding:0 0 0 8px;min-height:32px}
+dialog{border:0;border-radius:14px;padding:14px;max-width:94vw;background:var(--bg);color:var(--ink)}dialog img{display:block;max-width:88vw;max-height:75vh;margin-bottom:10px}
+#print{display:none}
+@media print{:root{color-scheme:light;--ink:#111;--soft:#444;--line:#bbb;--bg:#fff}body{background:#fff}body>*:not(#print){display:none!important}#print{display:block;padding:0;font-size:13px}#print table{font-size:13px}#print tr{break-inside:avoid;display:table-row}#print td{display:table-cell;padding:6px 8px;position:static;border-bottom:1px solid #bbb;font-weight:400!important;font-size:13px!important}#print td::before{content:none}#print thead{display:table-header-group}@page{margin:14mm}}
+</style>
+</head>
+<body>
+<main class="w" id="login" hidden><h1 id="lt"></h1><p id="lp" class="soft"></p><form id="lf"><label for="pw">Password</label><input type="password" id="pw" autocomplete="current-password"><p id="le" class="bad" role="alert"></p><button id="lb"></button></form></main>
+<div id="app" hidden><header><div class="w"><div class="head"><div class="acts" style="align-items:center"><img class="lg" src="/logo.png" alt="Nood"><h1>Room dashboard</h1></div><div class="acts"><button id="refresh">Refresh</button><button id="fill">Give rooms to agreed groups</button><button id="pdf">Save PDF for hotel</button></div></div>
+<div class="nums" id="nums"></div></div></header>
+<main class="w" style="padding-bottom:50px">
+<p id="msg" role="status"></p>
+<h2>Agreed rooms</h2><div class="rooms" id="rooms"></div>
+<h2>People</h2>
+<div class="f" id="filters"></div>
+<table><thead><tr><th>Name</th><th>Wants to room with</th><th>Status</th><th>Passport</th><th>Room</th></tr></thead><tbody id="rows"></tbody></table>
+</main></div>
+<dialog id="dlg"><img id="img" alt="Passport photo"><button id="cl">Close</button></dialog>
+<section id="print"></section>
+<script>
+{
+let PEOPLE = {}, hotel = "";
+const $ = id => document.getElementById(id), key = s => String(s || "").trim().toLowerCase().replace(/\s+/g, " ");
+const el = (t, text, c) => { const e = document.createElement(t); if (text != null) e.textContent = text; if (c) e.className = c; return e; };
+let filter = "All", last = [], rooms = {}, register = {}, pw = "";
+
+function work(records) {
+  const people = new Map(Object.entries(PEOPLE).map(([n, p]) => [key(n), {name: n, before: p, mates: null}]));
+  // Oldest first, so a person's newest answer wins. A passport from any answer counts.
+  [...records].sort((a, b) => a.at.localeCompare(b.at)).forEach(r => {
+    const k = key(r.name), p = people.get(k) || {name: r.name, before: 0, extra: true};
+    p.mates = r.mates; p.any = !r.mates.length; p.phone = r.phone;
+    if (r.photo) { p.sent = true; p.photo = r.photo; p.number = r.passport; }
+    people.set(k, p);
+  });
+  const groups = [], seen = new Set();
+  for (const [k, p] of people) {
+    p.key = k; p.passport = p.before || p.sent; p.room = rooms[k] || 0; const g = register[k]; if (g && !p.number) p.number = g.number; p.official = g?.name || p.name;
+    if (!p.mates) { p.status = "No answer"; p.kind = "wait"; continue; }
+    if (p.any) { p.status = "Any roommate is OK"; p.kind = "any"; continue; }
+    const set = [k, ...p.mates.map(key)].sort().join("|"), others = p.mates.map(m => [m, people.get(key(m))]);
+    const no = others.filter(([, o]) => o?.mates && [key(o.name), ...o.mates.map(key)].sort().join("|") !== set).map(([m]) => m);
+    const wait = others.filter(([, o]) => !o?.mates).map(([m]) => m);
+    if (no.length) { p.status = no.join(" and ") + " chose differently"; p.kind = "clash"; }
+    else if (wait.length) { p.status = "Waiting for " + wait.join(" and "); p.kind = "wait"; }
+    else { p.status = "Agreed"; p.kind = "ok"; if (!seen.has(set)) { seen.add(set); groups.push([k, ...p.mates.map(key)].map(x => people.get(x))); } }
+  }
+  return {list: [...people.values()].sort((a, b) => a.name.localeCompare(b.name)), groups};
+}
+const TABS = {All: () => true, "No answer": p => !p.mates, "No passport": p => !p.passport, "Doesn\u2019t match": p => p.kind === "clash", "No room yet": p => !p.room};
+function draw() {
+  const {list, groups} = work(last), n = list.length, count = f => list.filter(f).length;
+  $("nums").replaceChildren(...[["answered", count(p => p.mates)], ["passports", count(p => p.passport)], ["in an agreed room", count(p => p.kind === "ok")], ["don\u2019t match", count(p => p.kind === "clash"), 1]].map(([t, v, plain]) => {
+    const d = el("div"), b = el("b", v); if (!plain) b.append(el("i", " of " + n));
+    d.append(b, el("span", t)); if (!plain) { const bar = el("div", null, "bar"), u = el("u"); u.style.width = 100 * v / n + "%"; bar.append(u); d.append(bar); } return d; }));
+  $("rooms").replaceChildren(...(groups.length ? groups.map(g => el("div", g.map(p => p.name).join(" + ") + (g[0].room && g.every(p => p.room === g[0].room) ? " \u00b7 Room " + g[0].room : ""))) : [el("p", "None yet. A room shows here when everyone in it chose each other.", "soft")]));
+  $("rooms").style.display = groups.length ? "" : "block";
+  $("filters").replaceChildren(...Object.entries(TABS).map(([t, f]) => { const b = el("button", t + " (" + count(f) + ")"); b.setAttribute("aria-pressed", t === filter); b.onclick = () => { filter = t; draw(); }; return b; }));
+  const show = list.filter(TABS[filter]);
+  $("rows").replaceChildren(...show.map(p => {
+    const tr = el("tr"), td = (l, t, c) => { const e = el("td", t, c); e.dataset.l = l; tr.append(e); };
+    td("Name", p.name + (p.extra ? " (not on your list)" : ""));
+    td("Wants", !p.mates ? "\u2013" : p.any ? "Anyone" : p.mates.join(", "));
+    td("Status", p.status, p.kind === "ok" ? "ok" : p.kind === "clash" ? "bad" : "soft");
+    td("Passport", p.passport ? "Received" : "Missing", p.passport ? "ok" : "bad");
+    if (p.photo) { const b = el("button", "See photo"); b.onclick = () => photo(p); tr.lastChild.append(b); }
+    td("Room", ""); const s = el("select"); s.setAttribute("aria-label", "Room for " + p.name); s.append(new Option("\u2013", 0), ...Array.from({length: 30}, (_, i) => new Option(i + 1, i + 1))); s.value = p.room;
+    s.onchange = () => { +s.value ? rooms[p.key] = +s.value : delete rooms[p.key]; save(); }; tr.lastChild.append(s);
+    return tr; }));
+}
+const say = t => { $("msg").textContent = t; $("msg").hidden = !t; };
+const api = (action, more) => fetch("/api/admin", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({action, password: pw, ...more})});
+async function load() {
+  say("Loading\u2026"); const r = await api("load").catch(() => null);
+  if (r?.status === 401) return login(true, "Wrong password.");
+  if (!r?.ok) { say("Couldn\u2019t load the answers. Press Refresh to try again."); return; }
+  const d = await r.json(); PEOPLE = d.people; hotel = d.hotel || ""; last = d.answers; rooms = d.rooms; register = d.register;
+  try { sessionStorage.setItem("pw", pw); } catch {}
+  $("login").hidden = true; $("app").hidden = false; say(last.length ? "" : "Nobody has answered yet."); draw();
+}
+async function save() { draw(); const r = await api("rooms", {rooms}).catch(() => null); say(r?.ok ? "" : "The room change was not saved. Try again."); }
+async function photo(p) {
+  const r = await api("photo", {path: p.photo}).catch(() => null); if (!r?.ok) { say("Couldn\u2019t open the photo."); return; }
+  URL.revokeObjectURL($("img").src); $("img").src = URL.createObjectURL(await r.blob()); $("dlg").showModal();
+}
+$("cl").onclick = () => $("dlg").close();
+$("refresh").onclick = load;
+$("fill").onclick = () => {
+  const {groups} = work(last), used = new Set(Object.values(rooms)); let n = 0;
+  for (const g of groups) if (g.every(p => !p.room)) { let i = 1; while (used.has(i)) i++; used.add(i); g.forEach(p => rooms[p.key] = i); n++; }
+  save().then(() => { if (!n) say("There are no new agreed groups without a room."); });
+};
+$("pdf").onclick = () => {
+  const list = work(last).list.filter(p => p.room).sort((a, b) => a.room - b.room || a.name.localeCompare(b.name));
+  if (!list.length) { say("Give people a room first."); return; }
+  const t = el("table"), h = el("thead"), hr = el("tr"), b = el("tbody"); ["Room", "Name", "Passport number"].forEach(x => hr.append(el("th", x))); h.append(hr);
+  list.forEach((p, i) => { const tr = el("tr"); [i && list[i - 1].room === p.room ? "" : p.room, p.official, p.number || "Missing"].forEach(x => tr.append(el("td", x))); b.append(tr); });
+  t.append(h, b); $("print").replaceChildren(el("h1", "Rooming list"), el("p", (hotel ? hotel + ". " : "") + list.length + " guests, " + new Set(list.map(p => p.room)).size + " rooms."), t); print();
+};
+function login(ready, err) {
+  $("app").hidden = true; $("login").hidden = false; $("lt").textContent = ready ? "Room dashboard" : "Choose your password";
+  $("lp").textContent = ready ? "Enter your password." : "Only you will use it. At least 8 characters. Write it down, because it can\u2019t be recovered here.";
+  $("lb").textContent = ready ? "Open" : "Save and open"; $("pw").autocomplete = ready ? "current-password" : "new-password"; $("le").textContent = err || "";
+  $("lf").onsubmit = async e => { e.preventDefault(); pw = $("pw").value; $("le").textContent = "";
+    if (!ready) { const r = await api("setup").catch(() => null); if (!r?.ok) { $("le").textContent = r?.status === 400 ? "Use at least 8 characters." : r?.status === 409 ? "A password already exists. Reload the page." : "That didn\u2019t work. Try again."; return; } }
+    load(); };
+}
+(async () => {
+  try { pw = sessionStorage.getItem("pw") || ""; } catch {}
+  const r = await api("status").catch(() => null), s = r?.ok ? await r.json() : null;
+  if (!s) return login(true, "The storage isn\u2019t connected yet.");
+  s.ready && pw ? load() : login(s.ready);
+})();
+}
+</script>
+</body>
+</html>
